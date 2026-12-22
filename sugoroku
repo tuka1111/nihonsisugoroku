@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>日本史すごろく</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Yu Gothic UI","Hiragino Kaku Gothic ProN","Meiryo",sans-serif;background:#f4efe4;color:#2c241b}
+#error-banner{display:none;background:#c0392b;color:#fff;padding:12px 16px;font-weight:bold;font-size:14px}
+header{background:#3d2c1e;color:#fdf8ee;padding:10px 16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.header-title{display:flex;align-items:center;gap:10px}
+.header-title h1{margin:0;font-size:20px}
+.header-sub{font-size:12px;color:#e2d4bc}
+.header-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.setting-group{display:flex;align-items:center;gap:4px;background:rgba(255,255,255,0.12);padding:4px 8px;border-radius:6px;font-size:12px}
+.setting-group select{border:none;border-radius:4px;padding:2px 4px;font-size:12px;background:#fdf8ee;color:#2c241b}
+.btn{border:none;border-radius:6px;padding:8px 12px;font-size:13px;font-weight:bold;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn-red{background:#c0392b;color:#fff}
+.btn-sub{background:#7f6e5d;color:#fff}
+.btn-gold{background:#d48806;color:#fff;font-size:16px;padding:12px;width:100%;justify-content:center}
+.btn-item{background:#2e7d32;color:#fff;width:100%;justify-content:center;margin-top:8px}
+.btn-blue{background:#2471a3;color:#fff;width:100%;justify-content:center;padding:10px}
+#csvInput{display:none}
+.main-container{display:grid;grid-template-columns:1fr 330px;gap:14px;padding:14px;max-width:1440px;margin:0 auto}
+@media(max-width:960px){.main-container{grid-template-columns:1fr}}
+.board-wrapper{background:#ebe2cf;border:3px solid #8c7355;border-radius:12px;padding:12px;display:flex;flex-direction:column}
+.board-grid{display:grid;gap:8px;flex:1}
+.cell{background:#fffdf8;border:2px solid #b5a38a;border-radius:8px;padding:6px;display:flex;flex-direction:column;justify-content:space-between;min-height:92px}
+.cell.is-start{border-color:#c0392b;background:#fff5f3}
+.cell-header{display:flex;justify-content:space-between;align-items:center;gap:4px}
+.cell-num{font-size:11px;font-weight:bold;color:#7f6e5d}
+.badge{font-size:10px;font-weight:bold;padding:2px 6px;border-radius:10px;color:#fff;white-space:nowrap}
+.badge-trivia{background:#1f7a8c}
+.badge-quiz{background:#d96b27}
+.badge-event{background:#7b4b94}
+.cell-era{font-size:14px;font-weight:bold;text-align:center;margin:4px 0}
+.cell-preview{font-size:10px;color:#6b5b49;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.cell-tokens{display:flex;flex-wrap:wrap;gap:4px;min-height:22px;margin-top:4px;justify-content:center}
+.token{width:22px;height:22px;border-radius:50%;color:#fff;font-size:11px;font-weight:bold;display:inline-flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+.board-center{background:rgba(255,253,248,.88);border:2px dashed #b5a38a;border-radius:10px;padding:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px}
+.board-center h2{margin:0;font-size:22px;color:#5c4028}
+.center-rule{font-size:13px;color:#5a4c3e;line-height:1.6;max-width:440px}
+.center-stats{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.stat-pill{background:#eee4d0;padding:4px 10px;border-radius:16px;font-size:12px;font-weight:bold;color:#4a3726}
+.side-panel{display:flex;flex-direction:column;gap:12px}
+.card-box{background:#fffdf8;border:2px solid #c9bba4;border-radius:10px;padding:12px}
+.card-box h3{margin:0 0 10px;font-size:15px;border-bottom:2px solid #e6dccb;padding-bottom:5px;color:#4a3726}
+.player-row{display:flex;align-items:center;justify-content:space-between;padding:8px;border-radius:8px;margin-bottom:6px;border:2px solid transparent;background:#f8f4eb}
+.player-row.active{background:#fff6db;border-color:#d48806}
+.player-info{display:flex;align-items:center;gap:8px}
+.player-name{font-weight:bold;font-size:14px}
+.player-pos{font-size:11px;color:#6b5b49}
+.player-scores{text-align:right;font-size:12px;font-weight:bold}
+.rest-tag{background:#c0392b;color:#fff;font-size:10px;padding:1px 5px;border-radius:4px;margin-left:4px}
+.turn-banner{font-size:14px;font-weight:bold;margin-bottom:8px;padding:6px 10px;border-radius:6px;background:#f0e8d7;text-align:center}
+.dice-box{display:flex;align-items:center;justify-content:center;gap:10px;margin:10px 0;min-height:46px}
+.die{width:44px;height:44px;background:#fff;border:2px solid #3d2c1e;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:bold;color:#c0392b;box-shadow:0 3px 0 #b5a38a}
+.item-notice{font-size:12px;color:#2e7d32;font-weight:bold;text-align:center;margin-top:6px;display:none}
+.log-list{list-style:none;padding:0;margin:0;max-height:220px;overflow-y:auto;font-size:12px;line-height:1.5}
+.log-list li{padding:4px 0;border-bottom:1px dashed #e6dccb}
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);align-items:center;justify-content:center;z-index:1000;padding:16px}
+.modal-overlay.open{display:flex}
+.modal-card{background:#fffdf8;border:3px solid #5c4028;border-radius:14px;max-width:540px;width:100%;padding:20px;max-height:90vh;overflow-y:auto}
+.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.modal-era{font-size:20px;font-weight:bold;color:#3d2c1e}
+.modal-body{font-size:15px;line-height:1.65;margin-bottom:14px;background:#f8f4eb;padding:12px;border-radius:8px}
+.choice-list{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
+.choice-btn{text-align:left;padding:10px 12px;font-size:14px;border:2px solid #b5a38a;border-radius:8px;background:#fff;cursor:pointer;font-weight:bold;color:#2c241b}
+.choice-btn:hover:not(:disabled){background:#fff6db;border-color:#d48806}
+.choice-btn.correct{background:#d4edda;border-color:#2e7d32;color:#155724}
+.choice-btn.wrong{background:#f8d7da;border-color:#c0392b;color:#721c24}
+.result-box{display:none;padding:12px;border-radius:8px;margin-bottom:14px;font-size:14px;line-height:1.6}
+.result-box.show{display:block}
+.result-ok{background:#e8f5e9;border-left:5px solid #2e7d32}
+.result-ng{background:#fdecea;border-left:5px solid #c0392b}
+.result-info{background:#eaf4f8;border-left:5px solid #1f7a8c}
+.effect-tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.effect-tag{background:#efe6d5;border:1px solid #c9bba4;padding:3px 8px;border-radius:6px;font-size:12px;font-weight:bold}
+.effect-tag.ok{background:#e8f5e9;border-color:#81c784;color:#1b5e20}
+.effect-tag.ng{background:#fdecea;border-color:#e57373;color:#b71c1c}
+</style>
+</head>
+<body>
+<div id="error-banner"></div>
+<script>
+window.onerror=function(m,u,l){var b=document.getElementById("error-banner");if(b){b.style.display="block";b.textContent="【エラー】"+m+"（"+l+"行目）";}};
+window.__APP_LOADED__=false;
+window.addEventListener("DOMContentLoaded",function(){setTimeout(function(){if(!window.__APP_LOADED__){var b=document.getElementById("error-banner");if(b&&b.style.display!=="block"){b.style.display="block";b.textContent="【読み込み未完了】コードが最後までコピーできていません。";}}},300);});
+</script>
+
+<header>
+  <div class="header-title">
+    <h1>🏯 日本史すごろく</h1>
+    <span class="header-sub" id="cellCountInfo">全14マス</span>
+  </div>
+  <div class="header-actions">
+    <div class="setting-group"><span>人数:</span><select id="playerCountSelect"><option value="2" selected>2人</option><option value="3">3人</option><option value="4">4人</option></select></div>
+    <div class="setting-group"><span>勝利条件:</span><select id="winCardsSelect"><option value="3">カード3枚</option><option value="5" selected>カード5枚</option><option value="8">カード8枚</option><option value="999">エンドレス</option></select></div>
+    <label for="csvInput" class="btn btn-red">📂 CSVを読み込む</label>
+    <input type="file" id="csvInput" accept=".csv,text/csv">
+    <button type="button" id="btnTemplate" class="btn btn-sub">📄 テンプレートCSVを出力</button>
+    <button type="button" id="btnReset" class="btn btn-sub">🔄 最初から</button>
+  </div>
+</header>
+
+<main class="main-container">
+  <section class="board-wrapper"><div class="board-grid" id="boardGrid"></div></section>
+  <aside class="side-panel">
+    <div class="card-box"><h3>👥 プレイヤー状況</h3><div id="playersList"></div></div>
+    <div class="card-box">
+      <h3>🎲 サイコロ・操作</h3>
+      <div class="turn-banner" id="turnBanner">プレイヤー1の番です</div>
+      <div class="dice-box" id="diceBox"><div class="die">?</div></div>
+      <button type="button" class="btn btn-gold" id="btnRoll">🎲 サイコロを振る</button>
+      <button type="button" class="btn btn-item" id="btnUseItem" disabled>✨ アイテムを使う（サイコロ2個）</button>
+      <div class="item-notice" id="itemNotice">アイテム発動中！サイコロを2個振ります！</div>
+    </div>
+    <div class="card-box"><h3>📜 進行ログ</h3><ul class="log-list" id="logList"></ul></div>
+  </aside>
+</main>
+
+<div class="modal-overlay" id="cellModal">
+  <div class="modal-card">
+    <div class="modal-head"><div class="modal-era" id="modalEra"></div><span class="badge" id="modalBadge"></span></div>
+    <div class="effect-tags" id="modalEffects"></div>
+    <div class="modal-body" id="modalContent"></div>
+    <div class="choice-list" id="modalChoices"></div>
+    <div class="result-box" id="modalResult"></div>
+    <button type="button" class="btn btn-blue" id="modalCloseBtn">次へ進む</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="winModal">
+  <div class="modal-card" style="text-align:center">
+    <h2 style="font-size:26px;color:#d48806;margin-top:0">🎉 優勝おめでとう！ 🎉</h2>
+    <p id="winMessage" style="font-size:17px;font-weight:bold;line-height:1.6"></p>
+    <div style="display:flex;gap:10px;justify-content:center;margin-top:18px">
+      <button type="button" class="btn btn-red" id="btnWinReset">🔄 最初から遊ぶ</button>
+      <button type="button" class="btn btn-sub" id="btnWinContinue">このまま続ける</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var DEFAULT_CELLS=[
+    {era:"旧石器",type:"豆知識",content:"岩宿遺跡で黒曜石の打製石器が発見された！",choice1:"",choice2:"",choice3:"",answer:"",move:"",item:"+1",explanation:"相沢忠洋の発見により、日本にも旧石器時代が存在したことが証明されました。",wrongMove:"",wrongItem:"",card:"",wrongCard:""},
+    {era:"縄文",type:"クイズ",content:"縄文時代の生活として正しいものはどれ？",choice1:"水稲耕作を本格的に開始",choice2:"竪穴住居に住み、磨製石器を使用",choice3:"前方後円墳を築造",answer:"2",move:"",item:"",explanation:"縄文人は定住して土器や磨製石器を使い、狩猟・採集・漁労を行っていました。",wrongMove:"-1",wrongItem:"",card:"",wrongCard:""},
+    {era:"弥生",type:"イベント",content:"邪馬台国の卑弥呼が魏に朝貢した！親魏倭王の金印を授かり1マス進む。",choice1:"",choice2:"",choice3:"",answer:"",move:"+1",item:"",explanation:"239年の出来事。『魏志』倭人伝に記されています。",wrongMove:"",wrongItem:"",card:"",wrongCard:""},
+    {era:"古墳",type:"クイズ",content:"古墳時代に渡来人から伝わったものは？",choice1:"須恵器や漢字",choice2:"鉄砲とキリスト教",choice3:"宋銭",answer:"1",move:"",item:"",explanation:"5世紀ごろに渡来人によって須恵器・漢字・養蚕などが伝えられました。",wrongMove:"",wrongItem:"",card:"",wrongCard:""},
+    {era:"飛鳥",type:"クイズ",content:"中大兄皇子らが蘇我氏を倒した政変（645年）は？",choice1:"壬申の乱",choice2:"乙巳の変",choice3:"承久の乱",answer:"2",move:"+1",item:"",explanation:"乙巳の変のあと、大化の改新と呼ばれる政治改革が始まりました。",wrongMove:"休み",wrongItem:"",card:"",wrongCard:""},
+    {era:"奈良",type:"イベント",content:"平城京から東大寺まで大仏を見物。道に迷って1回休み！",choice1:"",choice2:"",choice3:"",answer:"",move:"休み",item:"",explanation:"聖武天皇が鎮護国家を願って752年に大仏開眼供養を行いました。",wrongMove:"",wrongItem:"",card:"",wrongCard:""},
+    {era:"平安",type:"豆知識",content:"894年、菅原道真の建議により遣唐使が停止された。",choice1:"",choice2:"",choice3:"",answer:"",move:"",item:"",explanation:"これを契機に、日本独自の文化である国風文化が発展しました。",wrongMove:"",wrongItem:"",card:"",wrongCard:""},
+    {era:"平安",type:"クイズ",content:"『源氏物語』の作者は誰？",choice1:"清少納言",choice2:"紫式部",choice3:"和泉式部",answer:"2",move:"",item:"",explanation:"紫式部は藤原道長の娘・彰子に仕えた女房です。",wrongMove:"",wrongItem:"",card:"",wrongCard:""},
+    {era:"鎌倉",type:"クイズ",content:"1232年に北条泰時が制定した武家法は？",choice1:"武家諸法度",choice2:"御成敗式目",choice3:"建武式目",answer:"2",move:"",item:"",explanation:"武士社会の道理や慣習をもとに51か条で定められました。",wrongMove:"",wrongItem:"",card:"+2",wrongCard:"-1"},
+    {era:"鎌倉",type:"イベント",content:"元寇に備えて石築地を築く！協力の褒美にアイテム+1。",choice1:"",choice2:"",choice3:"",answer:"",move:"",item:"+1",explanation:"文永の役（1274年）の後、博多湾岸に防塁が築かれました。",wrongMove:"",wrongItem:"",card:"",wrongCard:""},
+    {era:"室町",type:"イベント",content:"応仁の乱で京都が戦場に！避難するため1マス戻る。",choice1:"",choice2:"",choice3:"",answer:"",move:"-1",item:"",explanation:"1467年に始まり、戦国時代へと突入する契機となりました。",wrongMove:"",wrongItem:"",card:"",wrongCard:""},
+    {era:"安土桃山",type:"クイズ",content:"織田信長が商業の自由化を目指して行った政策は？",choice1:"太閤検地",choice2:"楽市・楽座",choice3:"徳政令",answer:"2",move:"",item:"",explanation:"座の特権を廃止し、自由な商工業の発展を促しました。",wrongMove:"",wrongItem:"",card:"",wrongCard:""},
+    {era:"江戸",type:"豆知識",content:"参勤交代により江戸の人口が増加し、五街道が整備された。",choice1:"",choice2:"",choice3:"",answer:"",move:"",item:"",explanation:"大名行列の宿泊のため、宿場町も大いに栄えました。",wrongMove:"",wrongItem:"",card:"",wrongCard:""},
+    {era:"江戸",type:"クイズ",content:"18世紀後半、株仲間を公認して積極的な経済政策を行った老中は？",choice1:"田沼意次",choice2:"松平定信",choice3:"水野忠邦",answer:"1",move:"",item:"",explanation:"重商主義的な政策を進めましたが、賄賂政治と批判され失脚しました。",wrongMove:"-2",wrongItem:"",card:"",wrongCard:""}
+  ];
+
+  var COLORS=["#c0392b","#2471a3","#2e7d32","#8e44ad"];
+  var state={cells:JSON.parse(JSON.stringify(DEFAULT_CELLS)),players:[],currentTurn:0,playerCount:2,winCards:5,isBusy:false,usingDoubleDice:false,winnerDeclared:false};
+
+  var elBoard=document.getElementById("boardGrid"),elPlayers=document.getElementById("playersList"),elTurn=document.getElementById("turnBanner"),elDice=document.getElementById("diceBox"),elRoll=document.getElementById("btnRoll"),elUseItem=document.getElementById("btnUseItem"),elNotice=document.getElementById("itemNotice"),elLog=document.getElementById("logList"),elCountInfo=document.getElementById("cellCountInfo"),elPCount=document.getElementById("playerCountSelect"),elWinCards=document.getElementById("winCardsSelect"),elCsv=document.getElementById("csvInput"),elTpl=document.getElementById("btnTemplate"),elReset=document.getElementById("btnReset");
+  var elModal=document.getElementById("cellModal"),elMEra=document.getElementById("modalEra"),elMBadge=document.getElementById("modalBadge"),elMEff=document.getElementById("modalEffects"),elMCont=document.getElementById("modalContent"),elMCho=document.getElementById("modalChoices"),elMRes=document.getElementById("modalResult"),elMClose=document.getElementById("modalCloseBtn");
+  var elWin=document.getElementById("winModal"),elWinMsg=document.getElementById("winMessage"),elWinReset=document.getElementById("btnWinReset"),elWinCont=document.getElementById("btnWinContinue");
+
+  function addLog(t){var li=document.createElement("li");li.textContent="• "+t;elLog.insertBefore(li,elLog.firstChild);}
+  function badgeCls(t){return t==="クイズ"?"badge-quiz":(t==="イベント"?"badge-event":"badge-trivia");}
+  function toHalf(s){return String(s||"").replace(/[０-９＋－]/g,function(ch){return String.fromCharCode(ch.charCodeAt(0)-0xFEE0);}).trim();}
+  function parseNum(s){var v=parseInt(toHalf(s),10);return isNaN(v)?0:v;}
+
+  function initGame(keep){
+    if(!keep)state.cells=JSON.parse(JSON.stringify(DEFAULT_CELLS));
+    state.playerCount=parseInt(elPCount.value,10)||2;
+    state.winCards=parseInt(elWinCards.value,10)||5;
+    state.players=[];
+    for(var i=0;i<state.playerCount;i++){state.players.push({id:i+1,name:"プレイヤー"+(i+1),color:COLORS[i],pos:0,cards:0,items:1,skipTurn:false});}
+    state.currentTurn=0;state.isBusy=false;state.usingDoubleDice=false;state.winnerDeclared=false;
+    elLog.innerHTML="";elDice.innerHTML='<div class="die">?</div>';elNotice.style.display="none";
+    elModal.classList.remove("open");elWin.classList.remove("open");
+    elCountInfo.textContent="全"+state.cells.length+"マス";
+    addLog("ゲーム開始！まずは外周を回って歴史カードを集めよう。");
+    renderAll();
+  }
+
+  function calcLayout(n){
+    var cols=5,rows=4;
+    while(2*cols+2*rows-4<n){if(cols<=rows+1)cols++;else rows++;}
+    if(n<=10){cols=4;rows=3;}
+    if(n===14){cols=5;rows=4;}
+    var coords=[],c,r;
+    for(c=1;c<=cols;c++)coords.push({col:c,row:1});
+    for(r=2;r<=rows-1;r++)coords.push({col:cols,row:r});
+    for(c=cols;c>=1;c--)coords.push({col:c,row:rows});
+    for(r=rows-1;r>=2;r--)coords.push({col:1,row:r});
+    return{cols:cols,rows:rows,coords:coords};
+  }
+
+  function renderBoard(){
+    var n=state.cells.length,lay=calcLayout(n);
+    elBoard.innerHTML="";
+    elBoard.style.gridTemplateColumns="repeat("+lay.cols+",minmax(0,1fr))";
+    elBoard.style.gridTemplateRows="repeat("+lay.rows+",auto)";
+    var ctr=document.createElement("div");
+    ctr.className="board-center";
+    ctr.style.gridColumn="2/"+lay.cols;ctr.style.gridRow="2/"+lay.rows;
+    var winTxt=state.winCards>=999?"エンドレス":"歴史カード "+state.winCards+"枚先取";
+    ctr.innerHTML='<h2>⛩️ 日本史すごろく ⛩️</h2><div class="center-rule">クイズに正解したり豆知識を集めて「歴史カード」をゲット！<br>スタート（1番）を通過するたびに周回ボーナス（カード+1枚）がもらえます。</div><div class="center-stats"><span class="stat-pill">目標：'+winTxt+'</span><span class="stat-pill">全'+n+'マス</span></div>';
+    elBoard.appendChild(ctr);
+
+    for(var i=0;i<n;i++){
+      var d=state.cells[i],co=lay.coords[i];
+      var el=document.createElement("div");
+      el.className="cell"+(i===0?" is-start":"");
+      el.style.gridColumn=co.col;el.style.gridRow=co.row;
+      var hd=document.createElement("div");hd.className="cell-header";
+      var nm=document.createElement("span");nm.className="cell-num";nm.textContent=(i===0?"★":"")+(i+1);
+      var bg=document.createElement("span");bg.className="badge "+badgeCls(d.type);bg.textContent=d.type||"豆知識";
+      hd.appendChild(nm);hd.appendChild(bg);
+      var era=document.createElement("div");era.className="cell-era";era.textContent=d.era||"時代";
+      var prv=document.createElement("div");prv.className="cell-preview";prv.textContent=d.content||"";
+      var tks=document.createElement("div");tks.className="cell-tokens";
+      for(var p=0;p<state.players.length;p++){
+        if(state.players[p].pos===i){
+          var tk=document.createElement("span");tk.className="token";tk.style.backgroundColor=state.players[p].color;tk.textContent=state.players[p].id;tks.appendChild(tk);
+        }
+      }
+      el.appendChild(hd);el.appendChild(era);el.appendChild(prv);el.appendChild(tks);
+      elBoard.appendChild(el);
+    }
+  }
+
+  function renderSide(){
+    elPlayers.innerHTML="";
+    for(var i=0;i<state.players.length;i++){
+      var p=state.players[i],row=document.createElement("div");
+      row.className="player-row"+(i===state.currentTurn?" active":"");
+      var left=document.createElement("div");left.className="player-info";
+      var dot=document.createElement("span");dot.className="token";dot.style.backgroundColor=p.color;dot.textContent=p.id;
+      var tw=document.createElement("div"),nm=document.createElement("div");nm.className="player-name";nm.textContent=p.name;
+      if(p.skipTurn){var rs=document.createElement("span");rs.className="rest-tag";rs.textContent="1回休み";nm.appendChild(rs);}
+      var ps=document.createElement("div");ps.className="player-pos";var cc=state.cells[p.pos];ps.textContent="現在："+(p.pos+1)+"番（"+(cc?cc.era:"")+"）";
+      tw.appendChild(nm);tw.appendChild(ps);left.appendChild(dot);left.appendChild(tw);
+      var rt=document.createElement("div");rt.className="player-scores";rt.innerHTML="🎴 カード: "+p.cards+"枚<br>✨ アイテム: "+p.items+"個";
+      row.appendChild(left);row.appendChild(rt);elPlayers.appendChild(row);
+    }
+    var cur=state.players[state.currentTurn];
+    if(cur){
+      elTurn.textContent=cur.name+" の番です";elTurn.style.borderLeft="6px solid "+cur.color;
+      elRoll.disabled=state.isBusy;
+      elUseItem.disabled=state.isBusy||cur.items<=0||state.usingDoubleDice||cur.skipTurn;
+      elNotice.style.display=state.usingDoubleDice?"block":"none";
+    }
+  }
+
+  function renderAll(){renderBoard();renderSide();}
+
+  function nextTurn(){
+    var cur=state.players[state.currentTurn];
+    if(!state.winnerDeclared&&cur.cards>=state.winCards){
+      state.winnerDeclared=true;
+      elWinMsg.textContent=cur.name+" が歴史カードを "+cur.cards+" 枚集めて優勝しました！";
+      elWin.classList.add("open");
+      state.isBusy=false;
+      renderAll();
+      return;
+    }
+    state.currentTurn=(state.currentTurn+1)%state.players.length;
+    state.isBusy=false;
+    state.usingDoubleDice=false;
+    renderAll();
+  }
+
+  function addEffectTag(text,cls){
+    var sp=document.createElement("span");
+    sp.className="effect-tag"+(cls?" "+cls:"");
+    sp.textContent=text;
+    elMEff.appendChild(sp);
+  }
+
+  function buildEffectPreview(d){
+    elMEff.innerHTML="";
+    if(d.type==="クイズ"){
+      if(d.move)addEffectTag("正解時 移動:"+d.move,"ok");
+      if(d.item)addEffectTag("正解時 アイテム:"+d.item,"ok");
+      if(d.card)addEffectTag("正解時 カード:"+d.card,"ok");
+      if(d.wrongMove)addEffectTag("不正解時 移動:"+d.wrongMove,"ng");
+      if(d.wrongItem)addEffectTag("不正解時 アイテム:"+d.wrongItem,"ng");
+      if(d.wrongCard)addEffectTag("不正解時 カード:"+d.wrongCard,"ng");
+    }else{
+      if(d.move)addEffectTag("移動:"+d.move,"");
+      if(d.item)addEffectTag("アイテム:"+d.item,"");
+      if(d.card)addEffectTag("カード:"+d.card,"");
+    }
+  }
+
+  function applyCellEffects(player,mv,itm,crd){
+    var msgs=[],n=state.cells.length;
+    var mvStr=toHalf(mv);
+    if(mvStr){
+      if(mvStr.indexOf("休")>=0){
+        player.skipTurn=true;
+        msgs.push("1回休みになりました");
+      }else{
+        var steps=parseNum(mvStr);
+        if(steps>0){
+          for(var s=0;s<steps;s++){
+            player.pos=(player.pos+1)%n;
+            if(player.pos===0){
+              player.cards+=1;
+              msgs.push("スタート通過ボーナス！カード+1枚");
+            }
+          }
+          msgs.push(steps+"マス進みました（"+(player.pos+1)+"番へ）");
+        }else if(steps<0){
+          var back=Math.abs(steps);
+          player.pos=Math.max(0,player.pos-back);
+          msgs.push(back+"マス戻りました（"+(player.pos+1)+"番へ）");
+        }
+      }
+    }
+    var itmDiff=parseNum(itm);
+    if(itmDiff!==0){
+      player.items=Math.max(0,player.items+itmDiff);
+      msgs.push("アイテム "+(itmDiff>0?"+"+itmDiff:itmDiff)+"個");
+    }
+    var crdDiff=parseNum(crd);
+    if(crdDiff!==0){
+      player.cards=Math.max(0,player.cards+crdDiff);
+      msgs.push("歴史カード "+(crdDiff>0?"+"+crdDiff:crdDiff)+"枚");
+    }
+    renderAll();
+    return msgs;
+  }
+
+  function openCellModal(idx){
+    var d=state.cells[idx],cur=state.players[state.currentTurn];
+    elMEra.textContent=(idx+1)+"番マス："+(d.era||"時代");
+    elMBadge.className="badge "+badgeCls(d.type);
+    elMBadge.textContent=d.type||"豆知識";
+    buildEffectPreview(d);
+    elMCont.textContent=d.content||"";
+    elMCho.innerHTML="";
+    elMRes.className="result-box";
+    elMRes.textContent="";
+
+    var choices=[d.choice1,d.choice2,d.choice3];
+    var hasChoices=d.type==="クイズ"&&(d.choice1||d.choice2||d.choice3);
+
+    if(hasChoices){
+      elMClose.disabled=true;
+      choices.forEach(function(ch,i){
+        if(!ch)return;
+        var btn=document.createElement("button");
+        btn.type="button";
+        btn.className="choice-btn";
+        btn.textContent=(i+1)+". "+ch;
+        btn.onclick=function(){
+          var btns=elMCho.querySelectorAll(".choice-btn");
+          for(var j=0;j<btns.length;j++)btns[j].disabled=true;
+          var ansNum=parseNum(d.answer);
+          var ok=(i+1)===ansNum;
+          if(ok){
+            btn.classList.add("correct");
+          }else{
+            btn.classList.add("wrong");
+            if(ansNum>=1&&ansNum<=btns.length)btns[ansNum-1].classList.add("correct");
+          }
+          var eff=ok?applyCellEffects(cur,d.move,d.item,d.card):applyCellEffects(cur,d.wrongMove,d.wrongItem,d.wrongCard);
+          elMRes.className="result-box show "+(ok?"result-ok":"result-ng");
+          elMRes.innerHTML="";
+          var title=document.createElement("div");
+          title.style.fontWeight="bold";
+          title.textContent=ok?"⭕ 正解！":"❌ 不正解…（正解は "+ansNum+"番）";
+          elMRes.appendChild(title);
+          if(eff.length>0){
+            var efDiv=document.createElement("div");
+            efDiv.style.marginTop="4px";efDiv.style.fontWeight="bold";
+            efDiv.textContent="効果："+eff.join(" / ");
+            elMRes.appendChild(efDiv);
+          }
+          if(d.explanation){
+            var exDiv=document.createElement("div");
+            exDiv.style.marginTop="6px";
+            exDiv.textContent="【解説】"+d.explanation;
+            elMRes.appendChild(exDiv);
+          }
+          addLog(cur.name+"："+d.era+"のクイズに"+(ok?"正解":"不正解")+(eff.length?"（"+eff.join("・")+"）":""));
+          elMClose.disabled=false;
+        };
+        elMCho.appendChild(btn);
+      });
+    }else{
+      var eff=applyCellEffects(cur,d.move,d.item,d.card);
+      elMRes.className="result-box show result-info";
+      elMRes.innerHTML="";
+      if(eff.length>0){
+        var efDiv=document.createElement("div");
+        efDiv.style.fontWeight="bold";efDiv.style.marginBottom="4px";
+        efDiv.textContent="効果："+eff.join(" / ");
+        elMRes.appendChild(efDiv);
+      }
+      if(d.explanation){
+        var exDiv=document.createElement("div");
+        exDiv.textContent="【解説】"+d.explanation;
+        elMRes.appendChild(exDiv);
+      }
+      if(!eff.length&&!d.explanation){elMRes.className="result-box";}
+      addLog(cur.name+"："+(idx+1)+"番（"+d.era+"）に止まった"+(eff.length?"（"+eff.join("・")+"）":""));
+      elMClose.disabled=false;
+    }
+    elModal.classList.add("open");
+  }
+
+  elRoll.addEventListener("click",function(){
+    if(state.isBusy)return;
+    var cur=state.players[state.currentTurn];
+    if(cur.skipTurn){
+      cur.skipTurn=false;
+      addLog(cur.name+" は1回休みのため、このターンはお休みです。");
+      nextTurn();
+      return;
+    }
+    state.isBusy=true;
+    var cnt=state.usingDoubleDice?2:1;
+    state.usingDoubleDice=false;
+    renderSide();
+
+    var diceVals=[],total=0;
+    elDice.innerHTML="";
+    for(var i=0;i<cnt;i++){
+      var v=Math.floor(Math.random()*6)+1;
+      diceVals.push(v);total+=v;
+      var dEl=document.createElement("div");dEl.className="die";dEl.textContent=v;elDice.appendChild(dEl);
+    }
+    addLog(cur.name+" はサイコロで "+diceVals.join("+")+(cnt>1?"＝"+total:"")+" を出した！");
+
+    var moved=0,n=state.cells.length;
+    var timer=setInterval(function(){
+      cur.pos=(cur.pos+1)%n;
+      if(cur.pos===0){
+        cur.cards+=1;
+        addLog("🌟 "+cur.name+" がスタートを通過！周回ボーナスで歴史カード+1枚！");
+      }
+      moved++;
+      renderAll();
+      if(moved>=total){
+        clearInterval(timer);
+        setTimeout(function(){openCellModal(cur.pos);},200);
+      }
+    },180);
+  });
+
+  elUseItem.addEventListener("click",function(){
+    if(state.isBusy)return;
+    var cur=state.players[state.currentTurn];
+    if(cur.items<=0||state.usingDoubleDice||cur.skipTurn)return;
+    cur.items-=1;
+    state.usingDoubleDice=true;
+    addLog(cur.name+" がアイテムを使用！（このターンはサイコロ2個）");
+    renderSide();
+  });
+
+  elMClose.addEventListener("click",function(){
+    elModal.classList.remove("open");
+    nextTurn();
+  });
+
+  elPCount.addEventListener("change",function(){initGame(true);});
+  elWinCards.addEventListener("change",function(){initGame(true);});
+  elReset.addEventListener("click",function(){initGame(true);});
+  elWinReset.addEventListener("click",function(){initGame(true);});
+  elWinCont.addEventListener("click",function(){elWin.classList.remove("open");nextTurn();});
+
+  function parseCSV(text){
+    text=text.replace(/^\uFEFF/,"");
+    var rows=[],row=[],cur="",inQ=false;
+    for(var i=0;i<text.length;i++){
+      var ch=text[i],nx=text[i+1];
+      if(inQ){
+        if(ch==='"'&&nx==='"'){cur+='"';i++;}
+        else if(ch==='"'){inQ=false;}
+        else{cur+=ch;}
+      }else{
+        if(ch==='"'){inQ=true;}
+        else if(ch===","){row.push(cur);cur="";}
+        else if(ch==="\r"&&nx==="\n"){row.push(cur);rows.push(row);row=[];cur="";i++;}
+        else if(ch==="\n"||ch==="\r"){row.push(cur);rows.push(row);row=[];cur="";}
+        else{cur+=ch;}
+      }
+    }
+    if(cur.length>0||row.length>0){row.push(cur);rows.push(row);}
+    return rows;
+  }
+
+  elCsv.addEventListener("change",function(e){
+    var file=e.target.files[0];
+    if(!file)return;
+    var reader=new FileReader();
+    reader.onload=function(ev){
+      var buf=new Uint8Array(ev.target.result);
+      var text="";
+      try{
+        text=new TextDecoder("utf-8",{fatal:true}).decode(buf);
+      }catch(err){
+        text=new TextDecoder("shift-jis").decode(buf);
+      }
+      var rows=parseCSV(text);
+      var loaded=[];
+      for(var i=0;i<rows.length;i++){
+        var r=rows[i];
+        var nonEmpty=r.some(function(c){return String(c||"").trim()!=="";});
+        if(!nonEmpty)continue;
+        var c0=String(r[0]||"").trim();
+        var c1=String(r[1]||"").trim();
+        if(i===0&&(c0.indexOf("時代")>=0||c0.indexOf("単元")>=0||c1.indexOf("種別")>=0))continue;
+        var cell={
+          era:c0||"時代",
+          type:c1||"豆知識",
+          content:String(r[2]||"").trim(),
+          choice1:String(r[3]||"").trim(),
+          choice2:String(r[4]||"").trim(),
+          choice3:String(r[5]||"").trim(),
+          answer:String(r[6]||"").trim(),
+          move:String(r[7]||"").trim(),
+          item:String(r[8]||"").trim(),
+          explanation:String(r[9]||"").trim(),
+          wrongMove:String(r[10]||"").trim(),
+          wrongItem:String(r[11]||"").trim(),
+          card:String(r[12]||"").trim(),
+          wrongCard:String(r[13]||"").trim()
+        };
+        if(cell.era||cell.content)loaded.push(cell);
+      }
+      if(loaded.length<4){
+        alert("読み込めるマスデータが少なすぎます（現在 "+loaded.length+"件）。CSVの列構成を確認してください。");
+        elCsv.value="";
+        return;
+      }
+      state.cells=loaded;
+      initGame(true);
+      addLog("📂 CSVから "+loaded.length+" マスを読み込みました！");
+      alert("CSVから "+loaded.length+" マスを読み込みました！");
+      elCsv.value="";
+    };
+    reader.readAsArrayBuffer(file);
+  });
+
+  elTpl.addEventListener("click",function(){
+    var headers=["時代・単元名","種別","内容","選択肢1","選択肢2","選択肢3","正解番号","移動効果","アイテム効果","解説","不正解時移動","不正解時アイテム","カード効果","不正解時カード"];
+    var lines=[headers];
+    DEFAULT_CELLS.forEach(function(d){
+      lines.push([d.era,d.type,d.content,d.choice1,d.choice2,d.choice3,d.answer,d.move,d.item,d.explanation,d.wrongMove,d.wrongItem,d.card,d.wrongCard]);
+    });
+    var csv=lines.map(function(row){
+      return row.map(function(v){return '"'+String(v||"").replace(/"/g,'""')+'"';}).join(",");
+    }).join("\r\n");
+    var blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8;"});
+    var a=document.createElement("a");
+    a.href=URL.createObjectURL(blob);
+    a.download="日本史すごろく_テンプレート.csv";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  });
+
+  initGame(false);
+  window.__APP_LOADED__=true;
+})();
+</script>
+</body>
+</html>
